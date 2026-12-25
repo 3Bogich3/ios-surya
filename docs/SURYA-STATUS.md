@@ -58,14 +58,61 @@ Shim прошит в RAM через `fastboot boot`: в RAM-режиме нич�
 - `./build-surya.sh diag` — образ собран, sha256
   `ddf29eb5250a4950b38e60e59c5a398c993b660045d7d648fa983fc769ea0995`.
 - `unpack_bootv2.py` подтвердил совпадение kernel/dtb после упаковки.
-- **Живой запуск на телефоне (2026-12-25, 15:57):** телефон в fastboot (`dfdd3264`),
-  `product: surya`, `variant: SM7 UFS`, `unlocked: yes`, `battery-voltage: 3935`.
-  `fastboot boot out/surya-shim-diag.img` → `Sending 'boot.img' (732 KB) OKAY`,
-  `Booting OKAY`. Shim запустился в RAM: экран вывел консоль, UFS-проба
-  завершилась (`UFS probe done`) — значит framebuffer, консоль и read-only
-  UFS-драйвер (TUR, READ CAPACITY, READ(10) GPT, список разделов) на surya
-  отработали. Ничего не прошивалось; через ~3 мин shim сам перезагружает телефон.
-- Сборка ядра, QEMU-прогон ядра и установка rootfs не выполнялись.
+## Живой запуск и данные с экрана (2026-12-25, 15:57)
+
+Телефон в fastboot (`dfdd3264`): `product: surya`, `variant: SM7 UFS`,
+`unlocked: yes`, `battery-voltage: 3935`. `fastboot boot out/surya-shim-diag.img`
+→ `Sending 'boot.img' (732 KB) OKAY`, `Booting OKAY`. Ничего не прошивалось.
+
+Вывод shim на экране (с фото):
+
+```
+SHIM    sweet milestone 4: xnu loader
+INITRD  lo=856FE000 hi=856FE062
+LOADER  no SWEETXNU payload
+
+UFS     milestone 5 probe (read-only)
+UFS     ver=00000210 cap=1587031F
+UFS     hce=00000001 hcs=0000010F
+UFS     is=00000400 rsr=00000001
+UFS     utrlba=999F1000 hi=00000000
+UFS     dbr=00000000 nutrs=00000020
+UFS     ours=80095000 rsr=00000001
+UFS TUR rc=00000000 ocs/st=00000000
+UFS CAP rc=00000000 ocs/st=00000000
+UFS LUN0 lastlba=01CB97FF blk=00001000
+UFS READ rc=00000000 ocs/st=00000000
+UFS MBR sig=0000AA55 type=000000EE
+UFS GPT EFI PART
+UFS GPT entries=00000020 lba=00000002
+minidump lba=00002208 MiB=00000080
+cust    lba=0000A208 MiB=00000400
+ fs     ext4
+recovery lba=0004A208 MiB=00000080
+cache   lba=00053218 MiB=00000180
+ fs     ext4
+exaid   lba=0006B218 MiB=00000180
+super   lba=00084A18 MiB=00002000
+userdata lba=00284A18 MiB=0001A34D
+ fs     f2fs
+
+UFS     probe done, reset in ~3 min
+```
+
+Что это подтверждает на surya:
+
+- ABL отдал shim рабочий framebuffer (консоль читается), живой FDT и ramdisk
+  (98-байтный пустой cpio по адресу `0x856FE000`); payload не найден — ожидаемо.
+- UFSHCI 2.1 (`ver=0x210`), 32 слота UTRL (`nutrs=0x20`), блок 4096 байт,
+  LUN0 = 0x01CB9800 блоков = 123 371 257 856 байт ≈ 114.90 GiB (128 GB флешка).
+- GPT (32 записи с LBA 2): `minidump` 128 MiB, `cust` 1024 MiB (ext4),
+  `recovery` 128 MiB, `cache` 384 MiB (ext4), `exaid` 384 MiB,
+  `super` 8192 MiB, `userdata` 107 341 MiB ≈ 104.83 GiB (f2fs), LBA 0x284A18
+  (смещение 0x284A18000 = 10.072 GiB). Свободного места под 16-ГиБ rootfs
+  достаточно; `fastboot flash userdata` перезапишет именно её.
+- UFS-драйвер shim только читает (TUR/CAP/READ10), записи нет.
+
+Сборка ядра, QEMU-прогон ядра и установка rootfs не выполнялись.
 
 ## Артефакт из загрузок
 
