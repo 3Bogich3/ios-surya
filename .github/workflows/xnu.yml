@@ -37,7 +37,7 @@ jobs:
     # macos-14 was retired by GitHub on 2026-11-02; macos-15's Xcode 16 iig
     # emits IORPC::kernelContent, which xnu-8796 lacks, so the Fetch step
     # injects the field into IORPC.h before make (best effort, see hook there).
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
