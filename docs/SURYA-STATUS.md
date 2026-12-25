@@ -58,5 +58,17 @@ Shim прошит в RAM через `fastboot boot`: в RAM-режиме нич�
 - `./build-surya.sh diag` — образ собран, sha256
   `ddf29eb5250a4950b38e60e59c5a398c993b660045d7d648fa983fc769ea0995`.
 - `unpack_bootv2.py` подтвердил совпадение kernel/dtb после упаковки.
-- Живой `fastboot boot` не выполнялся: телефон не подключён (в `lsusb`/`adb`/`fastboot` его нет).
+- **Живой запуск на телефоне (2026-12-25, 15:57):** телефон в fastboot (`dfdd3264`),
+  `product: surya`, `variant: SM7 UFS`, `unlocked: yes`, `battery-voltage: 3935`.
+  `fastboot boot out/surya-shim-diag.img` → `Sending 'boot.img' (732 KB) OKAY`,
+  `Booting OKAY`. Shim запустился в RAM: экран вывел консоль, UFS-проба
+  завершилась (`UFS probe done`) — значит framebuffer, консоль и read-only
+  UFS-драйвер (TUR, READ CAPACITY, READ(10) GPT, список разделов) на surya
+  отработали. Ничего не прошивалось; через ~3 мин shim сам перезагружает телефон.
 - Сборка ядра, QEMU-прогон ядра и установка rootfs не выполнялись.
+
+## Артефакт из загрузок
+
+`/home/bogich/Загрузки/ios-surya-main` — старый снапшот upstream `ios-sweet`
+(22 окт 2026), к surya-порту отношения не имеет: только `shim/out/*.o` и
+`Image`, ядра (`xnu/out`) и payload там нет.
